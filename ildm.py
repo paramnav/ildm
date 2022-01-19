@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 from scipy.integrate import ode
 from numpy import linalg as LA
 from numpy.linalg import inv
+import sys
 
 # sudo python -m ensurepip --default-pip
 # python -m pip install -U pip
@@ -80,7 +81,7 @@ def InversePsi(t):
         d = np.subtract(Psi(xi),t)
         if (np.linalg.norm(d)<1.e-10): return xi
     print ("not found.....")
-    stop
+    sys.exit()
         
 #------------------------------------------
 
