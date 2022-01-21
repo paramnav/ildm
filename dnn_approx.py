@@ -3,16 +3,24 @@
 """
 Created on Tue Jan 11 16:23:50 2022
 
-@author: sunms498
+@author: Naveen
 
 Aproximation of torus by a DNN
 
+Dependencies:
+    tensorflowV2 
+
 """
 import numpy as np
-from matplotlib import pyplot as plt
+#from matplotlib import pyplot as plt
 import tensorflow as tf
 from tensorflow import keras
 import pandas as pd
+import matplotlib as mpl
+#from mpl_toolkits.mplot3d import Axes3D
+#import numpy as np
+import matplotlib.pyplot as plt
+
 
 physical_devices = tf.config.list_physical_devices('GPU') 
 #tf.config.experimental.set_memory_growth(physical_devices[0], True) # solves some GPU memory issues 
@@ -33,9 +41,9 @@ def Psi(xi):
 
 
 
-nx=100 #number of discretisations
+nx=10000 #number of discretisations
 
-x=np.linspace(0,2*np.pi,nx)
+x=np.linspace(0,5*np.pi,nx) #greater the range, more is the validation loss. 
 x=np.array([x,x])
 # train_data=np.meshgrid(x,x)
 y=np.array(Psi(x))
@@ -46,48 +54,89 @@ lr_scheduler = keras.callbacks.ReduceLROnPlateau(monitor = "loss", factor = 0.8,
 do_rate = 0.4
     
 model = keras.models.Sequential()
-model.add(keras.layers.Dense(8, activation = "sigmoid", kernel_initializer = "he_normal"))
+model.add(keras.layers.Dense(8, activation = "relu", kernel_initializer = "he_normal"))
 model.add(keras.layers.BatchNormalization())
 #model.add(keras.layers.Dropout(do_rate))
-model.add(keras.layers.Dense(4, activation = "sigmoid", kernel_initializer = "he_normal"))
+model.add(keras.layers.Dense(16, activation = "relu", kernel_initializer = "he_normal"))
+model.add(keras.layers.BatchNormalization())
+
+# model.add(keras.layers.Dense(16, activation = "relu", kernel_initializer = "he_normal"))
+# model.add(keras.layers.BatchNormalization())
+
+model.add(keras.layers.Dense(8, activation = "relu", kernel_initializer = "he_normal"))
 model.add(keras.layers.BatchNormalization())
 # model.add(keras.layers.Dropout(do_rate))
 # model.add(keras.layers.Dense(4, activation = "sigmoid", kernel_initializer = "he_normal"))
 #model.add(keras.layers.BatchNormalization())
-model.add(keras.layers.Dense(3, activation = "linear"))
+model.add(keras.layers.Dense(3, activation = "linear")) #3D manifold output
 
 
 # define the loss function and optimization algorithm
-model.compile(loss='mse', optimizer='adam')
+model.compile(loss='mse', optimizer='adam', metrics = [["RootMeanSquaredError"]])
 
 
 
 
 #fit the model on the training dataset
-history=model.fit(x,y,  epochs = 5000, batch_size= 2000, 
-                    callbacks = [early_stopping_cb, lr_scheduler], verbose = 1)
+history=model.fit(x,y,  epochs = 20000, batch_size= 500, validation_split=0.2,
+                     callbacks = [early_stopping_cb, lr_scheduler],verbose = 2)#
 
 yhat=model.predict(x)
 print(f"Norm: {np.linalg.norm(yhat-y)}")
 
 history_df = pd.DataFrame(history.history)
 plt.figure(figsize=[18,5])
-# plt.subplot(131)
-# plt.plot(history_df.accuracy)
-# plt.legend(["validation accuracy", "training accuracy"])
+
+
+plt.subplot(131)
+plt.plot(history_df.val_root_mean_squared_error)
+plt.plot(history_df.root_mean_squared_error)
+plt.legend(["validation rmse", "training rmse"])
+
+
 plt.subplot(132)
+plt.plot(history_df.val_loss)
 plt.plot(history_df.loss)
 plt.legend(["validation loss", "training loss"])
+
+
 plt.subplot(133)
 plt.plot(history_df.lr)
 plt.legend(["learning rate"])
 
 
+    
+nx=100 #number of discretisations
 
-# print("Correlation Coefficient: "+str(np.sum(corrcoef_per_fold)/len(corrcoef_per_fold)))
-# print("MAE: " +str(np.sum(MAE_per_fold)/len(MAE_per_fold)))
+x=np.linspace(0,10*np.pi,nx) #how to predict o/p for unseen i/p?
+x=np.array([x,x])
+# train_data=np.meshgrid(x,x)
+y=np.array(Psi(x))
+x=x.T
+y=y.T
 
 
-#model.build([None,features.shape[1]])
+test_data=x
 
+X=model.predict(test_data)
+X_orig=[]
+for i in range(nx):
+    X_orig.append(Psi(test_data[i]))
+    
 
+X_orig= np.array(X_orig)
+
+# plot_3d_curve(X[:,0], X[:,1], X[:,2], color='blue')
+
+# plot_3d_curve(X_orig[:,0], X_orig[:,1], X_orig[:,2], color = 'red')
+
+mpl.rcParams['legend.fontsize'] = 5
+
+fig = plt.figure(dpi=300)
+ax = fig.gca(projection='3d')
+
+ax.plot(X[:,0], X[:,1], X[:,2], color='blue', marker= '.')
+ax.plot(X_orig[:,0], X_orig[:,1], X_orig[:,2], color = 'red', marker= '.')
+ax.legend(['Predicted', 'Original'])
+
+plt.show()
