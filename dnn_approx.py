@@ -41,7 +41,7 @@ def Psi(xi):
 
 
 
-nx=10000 #number of discretisations
+nx=100000 #number of discretisations
 
 x=np.linspace(0,5*np.pi,nx) #greater the range, more is the validation loss. 
 x=np.array([x,x])
@@ -105,10 +105,12 @@ plt.plot(history_df.lr)
 plt.legend(["learning rate"])
 
 
+
+#prediction!!
     
 nx=100 #number of discretisations
 
-x=np.linspace(0,10*np.pi,nx) #how to predict o/p for unseen i/p?
+x=np.linspace(0,4*np.pi,nx) #how to predict o/p for unseen i/p?
 x=np.array([x,x])
 # train_data=np.meshgrid(x,x)
 y=np.array(Psi(x))
