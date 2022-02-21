@@ -40,11 +40,11 @@ def Psi(xi):
 
 
 
-nx=10000 #number of discretisations
+nx=100000 #number of discretisations
 
-x=np.linspace(0,2*np.pi,nx) #greater the range, more is the validation loss. 
-x=np.array([x,x])
-x=np.random.rand(2,nx)*2*np.pi
+#x=np.linspace(0,2*np.pi,nx) #greater the range, more is the validation loss. 
+#x=np.array([x,x])
+x=np.random.uniform(0,1,[2,nx])*2*np.pi
 # train_data=np.meshgrid(x,x)
 y=np.array(Psi(x))
 x=x.T
@@ -59,17 +59,17 @@ lr_scheduler = keras.callbacks.ReduceLROnPlateau(monitor = "loss", factor = 0.8,
 do_rate = 0.4
     
 model = keras.models.Sequential()
-model.add(keras.layers.Dense(8, activation = "relu", kernel_initializer = "he_normal"))
-model.add(keras.layers.BatchNormalization())
+model.add(keras.layers.Dense(64, activation = "sigmoid", kernel_initializer = "he_normal"))
+#model.add(keras.layers.BatchNormalization())
 #model.add(keras.layers.Dropout(do_rate))
-model.add(keras.layers.Dense(16, activation = "relu", kernel_initializer = "he_normal"))
-model.add(keras.layers.BatchNormalization())
+model.add(keras.layers.Dense(128, activation = "sigmoid", kernel_initializer = "he_normal"))
+#model.add(keras.layers.BatchNormalization())
 
 # model.add(keras.layers.Dense(16, activation = "relu", kernel_initializer = "he_normal"))
 # model.add(keras.layers.BatchNormalization())
 
-model.add(keras.layers.Dense(8, activation = "relu", kernel_initializer = "he_normal"))
-model.add(keras.layers.BatchNormalization())
+model.add(keras.layers.Dense(64, activation = "sigmoid", kernel_initializer = "he_normal"))
+#model.add(keras.layers.BatchNormalization())
 # model.add(keras.layers.Dropout(do_rate))
 # model.add(keras.layers.Dense(4, activation = "sigmoid", kernel_initializer = "he_normal"))
 #model.add(keras.layers.BatchNormalization())
@@ -83,7 +83,7 @@ model.compile(loss='mse', optimizer='adam', metrics = [["RootMeanSquaredError"]]
 
 
 #fit the model on the training dataset
-history=model.fit(x,y,  epochs = 5000, batch_size= 500, validation_split=0.2,
+history=model.fit(x,y,  epochs = 5000, batch_size= 5000, validation_split=0.2,
                      callbacks = [early_stopping_cb, lr_scheduler],verbose = 2)#
 
 yhat=model.predict(x)
@@ -112,6 +112,8 @@ plt.legend(["learning rate"])
 
 
 #prediction!!
+
+#%matplotlib inline
 
 #make points to get a spiral
 numdisc=40
