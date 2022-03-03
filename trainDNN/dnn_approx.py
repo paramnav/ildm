@@ -44,7 +44,7 @@ nx=100000 #number of discretisations
 
 #x=np.linspace(0,2*np.pi,nx) #greater the range, more is the validation loss. 
 #x=np.array([x,x])
-x=np.random.uniform(0,1,[2,nx])*2*np.pi
+x=np.random.uniform(0,0.99999,[2,nx])*2*np.pi
 # train_data=np.meshgrid(x,x)
 y=np.array(Psi(x))
 x=x.T

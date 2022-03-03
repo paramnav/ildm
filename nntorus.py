@@ -9,7 +9,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 from projectiontorus import projectionTorus
 from projectiontorus import DerivativePsiTorus
-
+from projectiontorus import DerivativePsiVectorTorus
 
 physical_devices = tf.config.list_physical_devices('GPU') 
 #tf.config.experimental.set_memory_growth(physical_devices[0], True) # solves some GPU memory issues 
@@ -25,7 +25,7 @@ nx=100000 #number of discretisations
 
 #x=np.linspace(0,2*np.pi,nx) #greater the range, more is the validation loss. 
 #x=np.array([x,x])
-x=np.random.uniform(0,1,[3,nx])*2*np.pi
+x=np.random.rand(3,nx)*10
 # train_data=np.meshgrid(x,x)
 y=np.array(projectionTorus(x[:,0]))
 for i in range(1,x.shape[1]):
@@ -42,6 +42,7 @@ lr_scheduler = keras.callbacks.ReduceLROnPlateau(monitor = "loss", factor = 0.8,
 do_rate = 0.4
     
 model = keras.models.Sequential()
+
 model.add(keras.layers.Dense(64, activation = "sigmoid", kernel_initializer = "he_normal"))
 #model.add(keras.layers.BatchNormalization())
 #model.add(keras.layers.Dropout(do_rate))
@@ -54,8 +55,10 @@ model.add(keras.layers.Dense(128, activation = "sigmoid", kernel_initializer = "
 model.add(keras.layers.Dense(64, activation = "sigmoid", kernel_initializer = "he_normal"))
 #model.add(keras.layers.BatchNormalization())
 # model.add(keras.layers.Dropout(do_rate))
+
 # model.add(keras.layers.Dense(4, activation = "sigmoid", kernel_initializer = "he_normal"))
 #model.add(keras.layers.BatchNormalization())
+
 model.add(keras.layers.Dense(3, activation = "linear")) #3D manifold output
 
 
@@ -70,8 +73,25 @@ history=model.fit(x,y,  epochs = 5000, batch_size= 5000, validation_split=0.2,
                      callbacks = [early_stopping_cb, lr_scheduler],verbose = 2)#
 
 model.save("projectionTorus")
-############################################################################################################
 
+
+#check if model performs well
+x_test=np.random.rand(3,int(nx/100))*10
+# train_data=np.meshgrid(x,x)
+y_orig=np.array(projectionTorus(x_test[:,0]))
+for i in range(1,x_test.shape[1]):
+    y_orig=np.vstack((y_orig,np.array(projectionTorus(x_test[:,i]))))
+x_test=x_test.T
+y_pred=model.predict(x_test)
+
+plt.figure(figsize=[5,5], dpi=200)
+plt.scatter(y_orig[:,0], y_pred[:,0])
+plt.scatter(y_orig[:,1], y_pred[:,1])
+plt.scatter(y_orig[:,2], y_pred[:,2])
+
+
+############################################################################################################
+"""
 #x=np.linspace(0,2*np.pi,nx) #greater the range, more is the validation loss. 
 #x=np.array([x,x])
 x=np.random.uniform(0,1,[3,nx])*2*np.pi
@@ -117,3 +137,4 @@ model.compile(loss='mse', optimizer='adam', metrics = [["RootMeanSquaredError"]]
 #fit the model on the training dataset
 history=model.fit(x,y,  epochs = 5000, batch_size= 5000, validation_split=0.2,
                      callbacks = [early_stopping_cb, lr_scheduler],verbose = 2)#
+"""

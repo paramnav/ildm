@@ -1,3 +1,9 @@
+"""
+author: Prof. Malte Braack and Naveen Kumar Parameswaran
+
+Please refer to the tex document for the mathematical formulations.
+
+"""
 import math
 import numpy as np
 from numpy import linalg as LA
@@ -12,6 +18,21 @@ w = [0.1,0.53]
 #------------------------------------------
 
 def testprojectionTorus(t):
+    """
+    a test to check if the projection works. the test passes if the function returns 0.
+
+    Parameters
+    ----------
+    t : 3 dim numpy array for the projected point on the manifold
+        't' is the projected point on the manifold, in this case a torus. Or in other words, 
+        t is the projection of a point u to the torus manifold.
+
+    Returns
+    -------
+    characteristic condition for the point to be on the torus: numpy value, should be zero ideally
+        equation(9) in the tex document.
+
+    """
     x,y,z = t[0],t[1],t[2]
     d = LA.norm([x,y])-r1
     return d*d+z*z - r2*r2
@@ -19,9 +40,26 @@ def testprojectionTorus(t):
 #------------------------------------------
 
 def projectionTorus(u):
+    """
+    for a point u(outside or inside the torus), we get the projected point on the torus,
+    or the closest point on the torus.
+    
+
+    Parameters
+    ----------
+    u : a point in R3: 3 dim numpy array
+        u is the initial point, that could be outside the manifold 
+
+    Returns
+    -------
+    t : projected point: 3 dim numpy array 
+        refer equation (8) in the tex document.
+
+    """
     x,y,z = u[0], u[1], u[2]
-    norm = np.linalg.norm([x,y])
-    if norm<1.e-6:                                  #why should nt x and y be too close?
+    norm = np.linalg.norm([x,y]) #sqrt(x² + y²)
+    #if both u[0] and u[1] are zero, then we do not have a unique solution, since the point is right below the centre of the torus
+    if norm<1.e-6:              
         sys.exit("x=y=0.")
     d = norm-r1 # = r1*(1./a-1.)
     e = np.linalg.norm([z,d])
@@ -38,6 +76,19 @@ def projectionTorus(u):
 #------------------------------------------
 
 def PsiTorus(xi):
+    """
+    the mapping from the R2 v space to the R3 torus space. 
+
+    Parameters
+    ----------
+    xi : the point on the R2 space : 2 dim numpy array
+      For the case of a torus, we have [0, 2*pi) vector field, which is repeated to map the whole of R2 space
+
+    Returns
+    -------
+    manifold parameters: the mapping onto the R3 space
+        refer equation (3) fir the mapping from the R2 space to R3 space.
+    """
     d = r1+r2*math.cos(xi[1])
     x = d*math.cos(xi[0])
     y = d*math.sin(xi[0])
@@ -47,6 +98,19 @@ def PsiTorus(xi):
 #------------------------------------------
 
 def InversePsiTorus(t):
+    """
+    mapping from the R3 sace to the R2 v space
+
+    Parameters
+    ----------
+    t : the projected point in the torus: 3 dim numpy array
+        the projected point on the torus.
+
+    Returns
+    -------
+    None.
+
+    """
     d = testprojectionTorus(t)
     if abs(d)>1.e-6: print("Differenz in  Torus coordinates: ",d)
     e = [0,0]

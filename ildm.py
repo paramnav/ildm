@@ -1,3 +1,14 @@
+"""
+Author: Malte Braack and Naveen Kumar Parameswaran
+
+Code for defining a projection to a manifold. 
+The manifold is normally in a higher dimensional space. And we use a neural network to learn the 
+mapping from a low dimensional space to the higer dimensinal manifold. 
+
+the attractor is the projhection on the low dimensional manifold
+
+
+"""
 import math
 import numpy as np
 import matplotlib.pyplot as plt
