@@ -99,7 +99,7 @@ def PsiTorus(xi):
 
 def InversePsiTorus(t):
     """
-    mapping from the R3 sace to the R2 v space
+    mapping from the R3 space to the R2 v space
 
     Parameters
     ----------
