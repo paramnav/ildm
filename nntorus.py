@@ -4,6 +4,9 @@ import tensorflow as tf
 from tensorflow import keras
 import pandas as pd
 import matplotlib as mpl
+from pathlib import Path
+from os import path, makedirs, environ
+
 #from mpl_toolkits.mplot3d import Axes3D
 #import numpy as np
 import matplotlib.pyplot as plt
@@ -45,7 +48,7 @@ x=x.T
 
 
 early_stopping_cb = keras.callbacks.EarlyStopping(monitor = "loss", patience = 200, restore_best_weights = True)
-lr_scheduler = keras.callbacks.ReduceLROnPlateau(monitor = "loss", factor = 0.8, patience = 50, min_lr = 0.000001)
+lr_scheduler = keras.callbacks.ReduceLROnPlateau(monitor = "loss", factor = 0.8, patience = 50, min_lr = 0.001)
 do_rate = 0.4
     
 model = keras.models.Sequential()
@@ -73,10 +76,15 @@ model.compile(loss='mse', optimizer='adam', metrics = [["RootMeanSquaredError"]]
 
 
 #fit the model on the training dataset
-history=model.fit(x,y,  epochs = 5000, batch_size= 5000, validation_split=0.2,
+history=model.fit(x,y,  epochs = 500, batch_size= 5000, validation_split=0.2,
                       callbacks = [early_stopping_cb, lr_scheduler],verbose = 2)#
 
+dirname = Path("ILDM_models")
+if not path.isdir(dirname):
+    makedirs(dirname)
 
+model_name = "ildm_DerivativePsiTorus_64-128-64" + ".h5"
+model.save(Path(dirname / model_name))
 
 x_test=np.random.rand(3,int(nx/100))*2*np.pi
 # train_data=np.meshgrid(x,x)
