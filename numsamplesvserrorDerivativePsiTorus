@@ -1,0 +1,4 @@
+num_samples  num_epochs  batch_size  value_that_has_to_be_small model_name
+100000       1034/5000   5000        3.070073463707829e-06      ildm_DerivativePsiTorus_64-128-64_epoch5000.h5
+10000        3849/5000   5000        9.816111287904321e-06      ildm_DerivativePsiTorus_64-128-64_epoch5000num_samples1e4.h5
+10000        1411/5000   500         1.5736187421378608e-05     ildm_DerivativePsiTorus_64-128-64_epoch5000num_samples1e4_bs500

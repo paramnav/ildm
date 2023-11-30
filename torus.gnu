@@ -1,5 +1,5 @@
 set terminal postscript
-set output 'torus.eps'
+set output 'toruswithoutnn.eps'
 
 r1 = 2;
 r2 = 0.5;
@@ -10,4 +10,4 @@ w(x,y) = r2*sin(y);
 
 set zrange [-1:1]
 
-splot "torus.dat" using (u($2,$3)) :  (v($2,$3)): (w($2,$3))  w l
+splot "ildmwithoutnn.dat" using (u($2,$3)) :  (v($2,$3)): (w($2,$3))  w l

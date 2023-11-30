@@ -99,7 +99,7 @@ def timeintegration(y0):
     r = ode(F).set_integrator('vode', method='bdf') #set the integrator for the ode
     t0, t1, dt = 0., 1.e2, 1.e-2                    #set the start, stop and the time step
     r.set_initial_value(y0, t0)                     #set initial values for the ode integrator
-    file = open('ildm.dat','w')                     
+    file = open('ildmwithoutnn.dat','w')                     
     # fig = plt.figure()
     # ax = fig.add_subplot(111, projection='3d')
     while r.successful() and r.t < t1:

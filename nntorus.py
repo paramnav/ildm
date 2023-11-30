@@ -25,7 +25,7 @@ print(physical_devices)
 r1,r2 = 2.,0.5
 w = [0.1,0.53]
 
-nx=100000 #number of discretisations
+nx=10000 #number of discretisations
 
 # learn derivativepsivectortorus
 
@@ -76,14 +76,14 @@ model.compile(loss='mse', optimizer='adam', metrics = [["RootMeanSquaredError"]]
 
 
 #fit the model on the training dataset
-history=model.fit(x,y,  epochs = 500, batch_size= 5000, validation_split=0.2,
+history=model.fit(x,y,  epochs = 5000, batch_size= 500, validation_split=0.2,
                       callbacks = [early_stopping_cb, lr_scheduler],verbose = 2)#
 
 dirname = Path("ILDM_models")
 if not path.isdir(dirname):
     makedirs(dirname)
 
-model_name = "ildm_DerivativePsiTorus_64-128-64" + ".h5"
+model_name = "ildm_DerivativePsiTorus_64-128-64_epoch5000num_samples1e4_bs500" + ".h5"
 model.save(Path(dirname / model_name))
 
 x_test=np.random.rand(3,int(nx/100))*2*np.pi
