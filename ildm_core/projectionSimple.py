@@ -17,14 +17,6 @@ import numpy as np
 from numpy import linalg as LA
 from numpy.linalg import inv
 import sys
-import tensorflow as tf
-from tensorflow import keras
-from pathlib import Path
-from os import path, makedirs, environ
-model_path = Path("ILDM_models")
-
-#model_name = "ildm_DerivativePsiSimple_64-128-64_epoch5000num_samples1e4_bs500" + ".h5"
-#model_DerivativePsiSimple= keras.models.load_model(Path(Path(model_path) / model_name))
 #------------------------------------------
 # Global variables
 #------------------------------------------
@@ -132,9 +124,7 @@ def InversePsiSimple(u):
 #------------------------------------------
 
 def DerivativePsiVectorSimple(pr):
-	#return np.dot(DerivativePsiSimple(pr),w)
-    #return np.dot(model_DerivativePsiSimple(np.array(pr).reshape([1,3])).numpy().reshape([3,2]), w)
-	return DerivativePsiSimple(pr)
+    return DerivativePsiSimple(pr)
 #------------------------------------------
 
 def DerivativePsiSimple(pr):

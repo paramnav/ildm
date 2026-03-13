@@ -19,15 +19,13 @@ from os import path, makedirs, environ
 from projectiontorus import DerivativePsiVectorTorus
 from projectiontorus import DerivativePsiTorus
 from projectiontorus import projectionTorus
-import tensorflow as tf
-from tensorflow import keras
-#------------------------------------------
-# External functions
-#------------------------------------------
-model_path = Path("ILDM_models")
+from ildm_torch_models import load_derivative_psi_torus_model, derivative_psi_torus_nn
 
-model_name = "ildm_DerivativePsiTorus_64-128-64_epoch5000num_samples1e4_bs500" + ".h5"
-model_DerivativePsiTorus= keras.models.load_model(Path(Path(model_path) / model_name))
+#------------------------------------------
+# External functions (NN-based DerivativePsi for ILDM)
+#------------------------------------------
+_TORUS_MODEL_PATH = Path("ILDM_models") / "derivative_psi_torus_net.pt"
+model_DerivativePsiTorus = load_derivative_psi_torus_model(_TORUS_MODEL_PATH)
 
 def DerivativePsiVector(pr):
     # input: point in projection space, dimension n
@@ -36,8 +34,8 @@ def DerivativePsiVector(pr):
 
 def DerivativePsi(pr):
     # input: point in projection space, dimension n
-    # output: derivative of the map Psi times w, dimension N
-    return model_DerivativePsiTorus(np.array(pr).reshape([1,3])).numpy().reshape([3,2])
+    # output: derivative of the map Psi times w, dimension N (3x2 Jacobian)
+    return derivative_psi_torus_nn(np.asarray(pr), model_DerivativePsiTorus)
     
 def projection(u):
     # input: point with dimension N
