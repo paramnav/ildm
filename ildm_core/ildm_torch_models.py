@@ -36,9 +36,39 @@ class DerivativePsiTorusNet(nn.Module):
         return self.net(x)
 
 
+class PsiTorusNet(nn.Module):
+    """
+    MLP that maps torus coordinates (v1,v2) to a point on the torus in R^3.
+    Architecture: 2 -> 64 (tanh) -> 128 (tanh) -> 64 (tanh) -> 3 (linear).
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(2, 64),
+            nn.Tanh(),
+            nn.Linear(64, 128),
+            nn.Tanh(),
+            nn.Linear(128, 64),
+            nn.Tanh(),
+            nn.Linear(64, 3),
+        )
+        for m in self.modules():
+            if isinstance(m, nn.Linear):
+                nn.init.xavier_uniform_(m.weight)
+                if m.bias is not None:
+                    nn.init.zeros_(m.bias)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.net(x)
 def build_derivative_psi_torus_model() -> DerivativePsiTorusNet:
     """Build an untrained DerivativePsiTorusNet."""
     return DerivativePsiTorusNet()
+
+
+def build_psi_torus_model() -> PsiTorusNet:
+    """Build an untrained PsiTorusNet."""
+    return PsiTorusNet()
 
 
 def load_derivative_psi_torus_model(model_path: Path) -> DerivativePsiTorusNet:
@@ -48,6 +78,20 @@ def load_derivative_psi_torus_model(model_path: Path) -> DerivativePsiTorusNet:
     if not path.is_file():
         raise FileNotFoundError(
             f"Torus derivative model not found: {path}. Run nntorus.py first to train and save it."
+        )
+    state = torch.load(path, map_location="cpu")
+    model.load_state_dict(state)
+    model.eval()
+    return model
+
+
+def load_psi_torus_model(model_path: Path) -> PsiTorusNet:
+    """Load PsiTorusNet from a .pt state_dict file."""
+    model = PsiTorusNet()
+    path = Path(model_path)
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Torus Psi model not found: {path}. Run train_psi_torus.py first to train and save it."
         )
     state = torch.load(path, map_location="cpu")
     model.load_state_dict(state)
@@ -74,5 +118,28 @@ def derivative_psi_torus_nn(pr: np.ndarray, model: DerivativePsiTorusNet) -> np.
         y = model(t)
     y_np = y.numpy().reshape(-1, 3, 2)
     if np.asarray(pr).ndim == 1:
+        return y_np[0]
+    return y_np
+
+
+def psi_torus_nn(v: np.ndarray, model: PsiTorusNet) -> np.ndarray:
+    """
+    Evaluate the NN approximation of Psi on torus coordinates.
+
+    Parameters
+    ----------
+    v : array of shape (2,) or (N, 2)
+    model : trained PsiTorusNet
+
+    Returns
+    -------
+    y : array of shape (3,) or (N, 3)
+    """
+    x = np.atleast_2d(np.asarray(v, dtype=np.float32))
+    with torch.no_grad():
+        t = torch.from_numpy(x)
+        y = model(t)
+    y_np = y.numpy()
+    if np.asarray(v).ndim == 1:
         return y_np[0]
     return y_np

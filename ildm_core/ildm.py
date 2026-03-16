@@ -9,6 +9,13 @@ the attractor is the projhection on the low dimensional manifold
 
 
 """
+import numpy as np
+import matplotlib.pyplot as plt
+#from mpl_toolkits.mplot3d import Axes3D
+from scipy.integrate import ode
+from numpy import linalg as LA
+from numpy.linalg import inv
+
 import math
 import numpy as np
 import matplotlib.pyplot as plt
@@ -17,9 +24,9 @@ from scipy.integrate import ode
 from numpy import linalg as LA
 from numpy.linalg import inv
 
-from projectiontorus import DerivativePsiVectorTorus
-from projectiontorus import DerivativePsiTorus
-from projectiontorus import projectionTorus
+from torus_example.projectiontorus import DerivativePsiVectorTorus
+from torus_example.projectiontorus import DerivativePsiTorus
+from torus_example.projectiontorus import projectionTorus
 
 #------------------------------------------
 # External functions

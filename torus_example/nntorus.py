@@ -10,8 +10,8 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 
-from projectiontorus import PsiTorus, DerivativePsiTorus
-from ildm_torch_models import build_derivative_psi_torus_model
+from torus_example.projectiontorus import PsiTorus, DerivativePsiTorus
+from ildm_core.ildm_torch_models import build_derivative_psi_torus_model
 
 # ---------------------------------------------------------------------------
 # Data generation (match original: points on torus -> derivative targets)

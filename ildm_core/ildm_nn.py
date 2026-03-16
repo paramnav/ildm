@@ -16,10 +16,10 @@ from numpy.linalg import inv
 from pathlib import Path
 from os import path, makedirs, environ
 
-from projectiontorus import DerivativePsiVectorTorus
-from projectiontorus import DerivativePsiTorus
-from projectiontorus import projectionTorus
-from ildm_torch_models import load_derivative_psi_torus_model, derivative_psi_torus_nn
+from torus_example.projectiontorus import DerivativePsiVectorTorus
+from torus_example.projectiontorus import DerivativePsiTorus
+from torus_example.projectiontorus import projectionTorus
+from ildm_core.ildm_torch_models import load_derivative_psi_torus_model, derivative_psi_torus_nn
 
 #------------------------------------------
 # External functions (NN-based DerivativePsi for ILDM)

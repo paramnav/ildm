@@ -1,0 +1,37 @@
+{
+  "max_epochs": 1000,
+  "val_loss_threshold": 0.0001,
+  "minimum_points_for_threshold": 5000,
+  "results": [
+    {
+      "n_samples": 500,
+      "best_val_mse": 0.0008659,
+      "epochs_ran": 1000
+    },
+    {
+      "n_samples": 1000,
+      "best_val_mse": 0.00018819,
+      "epochs_ran": 1000
+    },
+    {
+      "n_samples": 2000,
+      "best_val_mse": 0.000107,
+      "epochs_ran": 1000
+    },
+    {
+      "n_samples": 5000,
+      "best_val_mse": 9.2977e-05,
+      "epochs_ran": 291
+    },
+    {
+      "n_samples": 10000,
+      "best_val_mse": 9.4767e-05,
+      "epochs_ran": 142
+    },
+    {
+      "n_samples": 20000,
+      "best_val_mse": 9.4719e-05,
+      "epochs_ran": 83
+    }
+  ]
+}

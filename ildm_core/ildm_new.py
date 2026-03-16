@@ -23,10 +23,10 @@ from numpy.linalg import inv
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 
-from projectionSimple import DerivativePsiVectorSimple
-from projectionSimple import DerivativePsiSimple
-from projectionSimple import projectionSimple
-from projectionSimple import InversePsiSimple
+from ildm_core.projectionSimple import DerivativePsiVectorSimple
+from ildm_core.projectionSimple import DerivativePsiSimple
+from ildm_core.projectionSimple import projectionSimple
+from ildm_core.projectionSimple import InversePsiSimple
 
 
 #------------------------------------------
