@@ -40,6 +40,12 @@ Thumbs.db
 *.exe
 *.war
 
+# Generated figures
+figures/
+
+# Trained models
+ILDM_models/
+
 # Large media files
 *.mp4
 *.tiff
