@@ -1,0 +1,623 @@
+\documentclass[12pt, a4paper]{article}
+
+\usepackage{amsmath, amssymb}
+\usepackage{hyperref}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+
+\title{Deep Neural Networks for Partial Differential Equations with Low Dimensional Attractors}
+\author{M.~Braack}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section{Starting Point}
+
+\subsection{State of the art and preliminary work}
+
+In the last three decades environmental consciousness and governmental policies let to a much
+higher importance to understand pollutant formation with the aim to reduce pollutant emissions
+in many areas, as e.g.\ in industrial plants, household energy consumption and automotive
+sector. Numerical simulation and mathematical optimization of the corresponding phenomena are
+important approaches to generate scientific progress in this regard. This motivates us to address
+in this proposal the efficient solution of the compressible Navier-Stokes system with additional
+convection-diffusion-reaction (CDR) equations for the chemical species:
+\begin{align}
+  \partial_t \rho + \nabla \cdot (\rho u) &= 0 \notag \\
+  \partial_t(\rho u) + \nabla \cdot (\rho u \otimes u) + \nabla \cdot \tau + \nabla p &= \rho g \notag \\
+  \rho c_p \partial_t \theta + \rho c_p u \cdot \nabla \theta - \nabla \cdot (\lambda \nabla \theta)
+    - (\partial_t p + u \cdot \nabla p) &= f_\theta(\theta, w) \notag \\
+  \rho \partial_t w_i + \rho u \cdot \nabla w_i + \nabla \cdot (\rho D_i \nabla w_i)
+    &= f_i(\theta, w), \quad i = 1, \ldots, N. \label{eq:system}
+\end{align}
+Here, $\rho$ is the density, $u$ the fluid velocity, $\tau$ the stress tensor, $p$ the pressure,
+$g$ gravitational forces, $\theta$ the temperature, $c_p$ the heat capacity at constant pressure,
+$\lambda$ the heat conductivity, $w_1, \ldots, w_N$ species mass fractions, $D_i$ the diffusion
+coefficient of species $i$, and $f_\theta, f_i$ are the reaction terms for temperature and species
+$i$, respectively. This system is closed with an algebraic relation between the pressure, the
+density and the temperature, e.g.\ with the ideal gas law: $p = \rho R \theta / M$ with the mean
+molar mass $M = M(w)$ and the universal gas constant $R$. For modelling the (usually highly
+nonlinear) reaction terms $f_\theta, f_i$, complex reaction systems are developed which require
+in-depth knowledge about reaction kinetics \cite{Warnatz1985}. Systems of this type are used in
+many chemical applications, e.g.\ for analyzing catalytic reactions \cite{Deutschmann2013},
+controlling pollutant formations \cite{Faravelli2019} and environmental chemistry \cite{Wright2003}.
+
+Chemical reaction systems are often characterized by a plethora of elementary reactions with
+very short-lived but nevertheless essential by-products. The pollutants in particular are such
+by-products. Therefore, accurate modelling of the chemical processes often requires a large
+number $N$ of chemical species, e.g.\ several hundred for the design of catalysts for carbon
+fuels, and usually involve a large spectrum of relevant time scales. Such systems are numerically
+very stiff and their solution is extremely expensive in two or three spatial dimensions. It has been
+long observed that they typically admit attractors of dimension much less than $N$. A
+generalization is the use of slow manifolds of dimension $n \ll N$, which contain the attractor,
+but also include decaying time scales up to a certain degree. The dimension $n$ is a design
+parameter which can be tuned to the time scales of a simulation. In order to reduce the complexity
+of reaction systems without sacrificing the fundamental and complex chemical processes, several
+procedures based on slow manifolds have been developed and tested. Indeed, exploiting this
+structure is crucial for the efficient simulation of such systems in terms of memory and computation
+time, as in methods termed Intrinsic Low Dimensional Manifolds (ILDM) \cite{Maas1992},
+Computational Singular Perturbation (CSP) \cite{ValoraniCretaGoussisLeeNajm06}, or ReDim
+\cite{LippMagagnatoMaas2009}; their mathematical structure has been analyzed in terms of
+singularly perturbed vector fields (SPVF, see \cite{MR4076657}). Typically, it is assumed that the
+slow manifold can be parameterized by a single chart over coordinates which can be predetermined
+by scientific experience (albeit we are also proposing a method below which does not require this).
+
+In most applications, the determination of the slow manifold $\mathcal{M}$ is numerically
+expensive. However, it can be computed offline for given functions $f_\theta, f_i, \ldots, f_N$. In
+chemical engineering, such manifolds have been generated for decades for ODEs and for PDEs,
+see the method of intrinsic low dimensional manifolds (ILDM) \cite{Maas1992, Shrotriya2020}.
+The manifold is computed once and stored approximately in form of tables. In subsequent
+simulations, the system~\eqref{eq:system} with $N$ convection-diffusion-reaction (CDR)
+equations can be reduced to only $n$ equations.
+
+Note that for PDEs including diffusion operators (as above) the manifold may differ from the one
+for the ODE system. Therefore, for instance the ILDM method was extended to the so-called
+REDIM method. However, the concept of pre-computing the manifold and storing it in form of
+large tables is similar for ILDM and REDIM. The gain in numerical efficiency can be enormous so
+that large chemical systems can be handled in complex reactive flow problems.
+
+In current implementations, these manifolds are provided as lookup-tables which are computed
+from the detailed reaction system. Due to their structure as full tables spanning the parameter
+space, they are limited to very low dimensions. Additionally, retrieval and evaluation require
+additional costly operations due to frequent access to memory and even external storage and the
+need of interpolation. The ``curse of dimension'' limits their dimension to $n \lesssim 4$, as such
+tables need a lot of storage. This is a severe restriction, because the existence of an attracting
+manifold with so low a dimension is not always ensured. Hence, there is a need to derive
+alternative methods and allow for larger $n$.
+
+We strive at overcoming these deficiencies by using error controlled deep neural networks (DNN)
+for the approximation of this chart. So far, neural networks have only been used sporadically for
+chemical reaction kinetics. For instance, \cite{MOLGA2000323} used DNNs for unknown reaction
+kinetics on the basis of experimental data and derived a reduced model successfully. Here, we are
+in an even better situation, because the (complex) reaction mechanisms are available. Through
+this the availability of training and validation data will not be an issue.
+
+However, in our context, an essential question is the approximation property of $\mathcal{M}$ and
+the resulting functions by the DNN. In \cite{Yarotsky17}, it is shown that a ReLU network with
+complexity $\varepsilon^{-n/s}|\ln \varepsilon|$ can be used to approximate any function in
+$W^{s,\infty}$ on an $n$-dimensional cube up to an error $\varepsilon$ in $L^\infty$. Thus,
+smoothness of the manifold can be translated into breaking the curse of dimensionality.
+Nevertheless, it is clear from the structure that the constant in this complexity estimate will depend
+strongly on the norms of higher order derivatives of the mapping. Thus, quantitative a posteriori
+control of the error is important for practical realizations. Theoretical results for piecewise smooth
+functions are available for instance in \cite{GrohsWiatkowskiBoelcskei16}. Additional conditions
+under which the curse of dimensionality can be avoided by DNNs can be found in
+\cite{MhaskarPoggio16, PoggioBanburskiLiao20} and the literature cited therein.
+
+Another recent concept for the efficient approximation of high-dimensional data consists in the use
+of hierarchical tensor decompositions \cite{HackbuschKuehn09}. In \cite{CohenSharirShashua16}
+the connection between convolutional neural networks and hierarchical tensor decomposition was
+established together with a complexity estimate which shows the superiority of deep vs.\ shallow
+networks for a vast majority of functions. We will thus be able to apply results from the field of
+sparse tensor approximations to our work.
+
+The reduction from the high-dimensional variable $w$ to the low-dimensional $v$ is indeed a
+form of nonlinear model reduction (MOR), see \cite{HomescuPetzoldSerban07, BennerGugercinWillcox15}
+for an overview over classical techniques and methods for error estimation. In
+\cite{ValoraniCretaGoussisLeeNajm06}, the MOR aspect of dimension reduction in chemical
+reaction systems is highlighted in conjunction with the computational singular perturbation method
+(CSP), and it is extended to uncertain reaction parameters in
+\cite{MalpicaGalassiValoraniNajmSaftaKhalilCiottoli17}. Our review of mathematical literature on
+MOR by use of neural networks produced only works on dynamical systems obtained from a
+semi-discretized partial differential equation, for instance elastoplasticity
+\cite{DanielCasenaveAkkariRyckelnyck20} or unsteady flow
+\cite{EivaziVeisiNaderiEsfahanian20, WangHesthavenRay19}. MOR by autoencoder techniques
+has been studied in \cite{Kashima16, HartmanMestha17}. In \cite{LeeCarlberg20}, convolutional
+autoencoders are used to reduce computational overhead and increase stability. Additional studies
+provide insight into closure and stabilization of MOR systems by neural networks
+\cite{SanMaulik18}. In \cite{MaWangE18}, deep neural networks, in particular RNN, are used for
+MOR for dynamical systems and studied by means of stochastic equations of Langevin type. A
+recent overview over such techniques can be found in \cite{EMaWojtowytschWu20}. We point out
+though that we will focus on model reduction of the reaction subsystem of~\eqref{eq:system},
+which is an ODE, and its coupling to the PDE~\eqref{eq:system}.
+
+The error introduced by the DNN is not the only relevant error for such PDE systems. The
+discretization error due to the time step scheme and due to the spatial discretization are additional
+errors of relevant importance. Hence, to obtain a reliable and efficient method for solving such PDE
+systems, error control for the different sources of errors and an error balancing strategy are
+crucial. We will use finite element approximations for the spatial discretization. Relevant a
+posteriori error estimates are given for the Oseen system in \cite{KhanKanschat20} and for
+Navier-Stokes in \cite{KanschatSchoetzau08}. For balancing several types of errors, as model
+errors and discretization errors we refer for the mathematical framework to \cite{BraackErn02}
+and for some chemical applications to \cite{BraackErn2004}. We will then use local mesh
+refinement based on these error estimates, see
+\cite{SunBraackLang2020, BraackRichter2006, SharmaKanschat18}.
+
+The final PDE system to be obtained will be of the same type as~\eqref{eq:system} but with the
+following main differences:
+\begin{enumerate}
+  \item The number of CDR equations is not $N$ but only $n \ll N$.
+  \item The chemical source terms $f_i$ will be provided by a DNN.
+\end{enumerate}
+The equations for velocity, pressure and temperature will remain.
+
+\section{Objectives}
+
+This project aims to design and analyze efficient algorithms to reduce the dimension of systems of
+partial differential equations with low dimensional attractors by help of deep learning-based
+approaches. As application we focus on reactive flows with detailed chemistry and a wide spectrum
+of chemical time scales. We derive mathematically rigorous a posteriori error estimates in order to
+have control over the introduced approximation error and to obtain a suitable balance of the various
+sources of errors (DNN, projection to manifolds, discretization). We include the state of the art
+from computer science of deep learning and couple it with our expertise in numerical analysis and
+software development.
+
+Whereas in many DNN applications the intention is to replace a complicated PDE system by a low
+dimensional DNN, it is worthwhile to note that in this project the PDE will remain a fundamental
+part of the equation system. Here, the model order reduction (MOR) is carried out by a substantial
+reduction of the number of equations in the PDE system. As a consequence, discretization
+methods, solving issues of the resulting nonlinear equation systems, and the embedding of DNNs
+remain crucial challenges.
+
+The final outcome will be a reliable and efficient methodology to numerically solve reactive flows
+with dozens of chemical species reduced to a small number of relatively slow progress variables.
+This aim can be formulated into the following three goals:
+\begin{enumerate}
+  \item Efficient computational solution of large systems of PDE with low dimensional attractors
+    by use of deep neural networks.
+  \item Error control of approximated manifolds and PDE solutions.
+  \item Application to reactive flows with detailed chemical systems and intrinsic low dimensional
+    manifolds.
+\end{enumerate}
+
+When proposing MOR for a system like~\eqref{eq:system}, we typically think of reducing a
+discretization of the PDE to a low dimensional system which can then be used for the purpose of
+speeding up optimization or parameter estimation; in the context of machine learning see
+\cite{LeeCarlberg20, Kashima16, MaWangE18}. The data for these algorithms are generated by
+forward simulations. Here, we are in a situation where the forward simulation of the large system
+of dimension $N$ in the hundreds is already not feasible. Therefore, our objective is not the
+replacement of the PDE system by a reduced model, but rather its simplification. Once this has
+been achieved, the reduced PDE system can be solved computationally by the well-known means
+of adaptive finite elements with multigrid solvers in an efficient way.
+
+Thus, we propose model order reduction (MOR) for the system of ordinary differential equations
+(ODE)
+\begin{align}
+  \partial_t w &= f(w(t)), \quad t \in I, \label{eq:ode} \\
+  w(0) &= w_0, \notag
+\end{align}
+representing the reaction mechanism in the last two lines of the system~\eqref{eq:system}. In
+the context of reactive flows, $w$ usually represents temperature, pressure, and all chemical
+species of the detailed reaction mechanism as in~\eqref{eq:system}. The function $f$ typically
+induces a large spectrum of time scales, leading to a very stiff system. This implies on the other
+hand that the reaction mechanism relaxes any initial value $w_0 \in \mathbb{R}^N$ to the slow
+manifold $\mathcal{M}$ of the system within very short time and then the further evolution of $w$
+will stay on this attractor. Due to this distinction in short and long timescales, this manifold is
+often named ``slow manifold''. The dimension $n$ of this attractor depends on the included time
+scales and is typically far less than $N$, which yields the gain in efficiency of the MOR.
+
+This assumption as well as the fact that $\mathcal{M}$ can be mapped by a single chart using a
+priori known coordinates are justified for some relevant configurations. For instance, in the
+hydrogen-carbon-air system with 67 chemical reactions and the 13 species N$_2$, CO, H$_2$,
+O$_2$, H$_2$O, CO$_2$, OH, H, O, HO$_2$, CHO, H$_2$O$_2$, and CH$_2$O, the two
+variables for CO$_2$ and H$_2$O can be used to describe the two-dimensional slow manifold,
+see \cite{Maas1992}. This manifold is usually only implicitly defined and not explicitly given. It is
+state of the art that the description of this manifold is stored in high dimensional tables, see e.g.\
+\cite{KoenigMaas2009} for chemical processes. Within this project, we will develop Deep Neural
+Networks in order to compress these tables.
+
+Let us assume for a moment that this manifold is described in terms of a differentiable map $\Psi$:
+\[
+  \Psi : \Omega \to \mathcal{M},
+\]
+with a domain $\Omega \subseteq \mathbb{R}^n$. Then, we let
+\[
+  w(t) = \Psi \circ v(t),
+\]
+with a function $v \in C^1(I; \mathbb{R}^n)$. We will formulate the differential equation~\eqref{eq:ode}
+in a reduced form for $v$. By the chain rule we have $\partial_t w = \Psi'(v)\partial_t v$ and by
+multiplication of both sides of~\eqref{eq:ode} with the Moore-Penrose pseudo inverse
+\[
+  \bigl(\Psi'(v)\bigr)^+ = \bigl(\Psi'(v)^T \Psi'(v)\bigr)^{-1} \Psi'(v)^T
+\]
+we obtain
+\begin{equation}
+  \partial_t v = g(v) := \bigl(\Psi'(v)\bigr)^+ f(\Psi(v)). \label{eq:reduced}
+\end{equation}
+
+Once we have the information about the manifold at hand, i.e.\ $\Psi(v)$ and $\Psi'(v)$
+computable in a numerically efficient way, and if $n \ll N$, substituting~\eqref{eq:reduced}
+into~\eqref{eq:system} yields a much smaller and less stiff system, such that the numerical
+solution is much less expensive.
+
+Direct storage of information for $\Psi$ or $\Psi'$ is feasible only for dimensions $n \le 3$ and
+thus very limited. Therefore, we approximate $\Psi(v)$ by the output $y^L$ of a DNN defined by
+the recursion
+\[
+  y^\ell := T_\ell \sigma(y^{\ell-1}), \quad \ell = 1, \ldots, L,
+\]
+with affine maps $T_\ell : \mathbb{R}^{N_{\ell-1}} \to \mathbb{R}^{N_\ell}$, where $N_\ell$
+denotes the number of nodes on level $\ell$ with $N_0 = n$ and $N_L = N$. The input layer is
+$y^0 = v$. The coefficients of all $T_\ell$ are determined during the training of the DNN.
+
+The choice of activation functions $\sigma : \mathbb{R} \to \mathbb{R}$ for our purposes remains
+subject of investigation. It is a matter of approximation as well as numerical efficiency. From the
+latter perspective, the ReLU activation function is the optimal candidate. Nevertheless, implicit ODE
+and PDE solvers require the solution of a nonlinear problem in each timestep, typically a
+Newton-like scheme which at least profits from derivative information. Differentiability of $g(v)$
+with respect to $v$ can be achieved by using activation functions which are twice continuously
+differentiable and using built-in derivative information of the network implementation. Alternatively,
+a network can be trained for $g(v)$ directly, such that only a single differentiation is sufficient for
+Newton's method and we still have efficient methods for Lipschitz activation functions like ReLU
+available.
+
+An important part of our investigation will be the connectivity of the DNN. Fully coupled networks
+are not only suffering from instability through overfitting, they are also numerically costly. In
+\cite{LeeCarlberg20}, convolutional networks are chosen based on the fact that they apply model
+reduction to a PDE and thus the network structure reflects the spatially local structure of the
+differential operator. It is not clear whether similar techniques will apply to chemical reaction
+systems; we will thus study different types of network topology in order to reduce cost and improve
+stability.
+
+It was pointed out in \cite{MaWangE18} that following the Mori-Zwanzig theory model reduction
+induces memory into a dynamical system, which they treat by adding a stochastic source term. We
+will instead follow the path of a posteriori error estimates. Weights obtained from dual solution
+provide a direct measure of the influence of past residuals due to the reduction. There are two
+sources of such errors: residuals due to the projection to the manifold and those due to the
+approximation of the manifold by a DNN. If we have a strong separation of time scales, the first
+can be controlled a priori. For the second, we will derive estimates in the ODE and the PDE
+context. We will suggest methods which balance the different types of error in an adaptive finite
+element scheme.
+
+The objectives listed above are concerned with the design of DNNs for chemical reaction networks
+and the analysis of their impact on the numerical solution of ODE and PDE systems involving
+these mechanisms. In the course of this work, we will produce trained networks for a few selected
+reaction mechanisms with specified accuracy. Such networks are of immediate use to practitioners
+and we will publish them in a form that can be read by standard software. Additionally, we will
+provide a reference implementation for a reactive flow solver based on MOR with these networks.
+
+In order to concentrate on the embedding of deep learning and the interaction of the discretization
+of the PDE we make some simplifications of the PDE system~\eqref{eq:system} in this first phase
+of the SPP, as e.g.\ uniform diffusion for all variables (constant or dependent on temperature).
+The reason for such simplifications is that we derive the DNN on basis of a reaction system (ODE)
+without species diffusion. The reduced system will then be coupled to a CDR system (PDE).
+Heterogeneous diffusion may have disturbing effects on the low dimensional manifold and will not
+be in the focus of this project.
+
+\section{Work Programme}
+
+\paragraph{WP~1: Development of a DNN for model systems with low dimensional attractor.}
+
+In order to evaluate the methods and analysis of the later WPs, we need to be able to generate a
+variety of DNN approximations to slow manifolds of the dynamical systems in~\eqref{eq:ode}. In
+this WP, we provide the implementation of their training.
+
+A slow manifold of dimension $n$ is defined by the fact that its tangent space is spanned by the
+$n$ eigenvectors of $\partial_w f$ associated to the eigenvalues of least negative real part. This
+notion decomposes the solution of such a system into a slow part inside the manifold and a fast
+part converging to zero.
+
+In order to obtain data points identifying the manifold $\mathcal{M}$, we choose a large set of
+sample points in $\mathbb{R}^N$ as initial values $w_0$ and relax the system~\eqref{eq:ode}
+over a time $t$ such that the dynamics of the fast component of the solution is sufficiently
+relaxed. This time can be estimated by the eigenvalues of $\partial_w f$. Additional points on the
+manifold can be obtained by evolving the solution further. While this algorithm cannot guarantee
+sufficient density of data points everywhere on $\mathcal{M}$, it is nevertheless only devised
+once for each chemical reaction system and thus can be tweaked if the intrinsic error estimation
+of the network fails.
+
+We consider two types of DNN. If the set of coordinates for $v$ is a priori known
+\cite{Maas1992, ValoraniCretaGoussisLeeNajm06}, we can use these species as a basis for
+$\mathbb{R}^n$. Thus, the data points obtained by sampling are split into two components. The
+first component is the specified coordinates and serves as the input to the DNN. The second
+component is the output goal and uses autoencoders like in
+\cite{Kashima16, HartmanMestha17, LeeCarlberg20}, which also determine the set of independent
+coordinates for the mapping $\Psi$ automatically. In both cases, we will specify loss functions
+which allow us to control the error between the true and the approximate manifold in measures
+relevant for further processing. Since $\Psi$ is obtained point-by-point, this procedure is
+computationally expensive for a large set of sample points in $V$. However, it can be run offline
+for a given reaction system $f$. Therefore, optimization of this procedure is not a primary goal of
+this proposal. Nevertheless, we would profit considerably if other participants of the SPP
+developed efficient and mathematically sound procedures and we can provide a fairly controlled
+and relevant application for such developments.
+
+We will begin our investigation with a small system ($N = 3$) with an attractor of dimension
+$n = 2$, namely the Michaelis-Menten model \cite{SegelSlemrod89}, which has been analyzed in
+several mathematical studies. Afterwards, we will apply the experience gained to the ozone
+reaction \cite{Warnatz1978} with the same dimensions. As a more characteristic example, we will
+train networks for the hydrogen-carbon-air system above and combustion of methane
+\cite{Rogg1991} which involves $N = 15$ species and 35 elementary reactions.
+
+The outcome of this WP will be a training algorithm and its implementation, which will allow us to
+generate the DNN of the type
+\[
+  \mathrm{DNN}_1 : \mathbb{R}^n \ni v \mapsto \Psi^{NN}(v) \approx \Psi(v) \in \mathbb{R}^N,
+\]
+where the dimension $n$ and the required accuracy are design parameters. Since for subsequent
+use in a PDE solver recovering $\Psi$ has to be done at very low numerical cost, the structure of
+the networks must be handled in a flexible way.
+
+\paragraph{WP~2: Development of DNNs for the reduced differential equation.}
+
+When we solve the reduced model~\eqref{eq:reduced}, we do not need the mapping $\Psi$, but
+rather its derivatives. These can be obtained from $\mathrm{DNN}_1$ by differentiation of the
+network, if differentiable activation functions are used. They can also be obtained by an eigenvalue
+analysis of the Jacobian $\partial_w f(\Psi(v))$ and considering the eigenvectors to the $n$
+eigenvalues with least negative real part, because they state the slow processes while the fast
+processes are in equilibrium on $\mathcal{M}$. While the first option yields the tangential space
+to the approximate manifold, the second generates a tangent space consistent with $f$. In both
+cases, we are not so much interested in the tangent space, but in the right hand side
+$g^{NN}(v) = [\Psi'(v)]^+ f(\Psi(v))$ of the reduced equation~\eqref{eq:reduced}. Therefore, we
+propose to train those into a second:
+\[
+  \mathrm{DNN}_2 : \mathbb{R}^n \ni v \mapsto g^{NN} \approx g(v) \in \mathbb{R}^n.
+\]
+
+For $\mathrm{DNN}_2$ we define an appropriate loss function for training and validation which
+guarantees sufficient accuracy of the approximate system
+\begin{equation}
+  \partial_t v^{NN} = g^{NN}(v^{NN}). \label{eq:dnn2ode}
+\end{equation}
+Since this is an equation in parameter space, the distance of solution $\Psi^{NN}(v^{NN})$ to the
+manifold $\mathcal{M}$ is already controlled by the accuracy of $\mathrm{DNN}_1$, such that
+here the error within $\mathcal{M}$ must be controlled.
+
+Because the input parameters of both DNNs are the same, it is not a priori clear if a common DNN
+with output $(v, g(v))$ leads to better approximation properties or higher numerical efficiency.
+Within this WP we will investigate whether it is more appropriate to take these two DNNs or to use
+only a single one.
+
+\paragraph{WP~3: Approximating an ODE system by a DNN and error estimation.}
+
+We approximate solutions to the ordinary initial value problem (IVP)~\eqref{eq:ode} by an IVP for
+the DNN dynamical system~\eqref{eq:dnn2ode}. Thus, we introduce an error in the solution which
+is subject of investigation in this WP. The error can be split into two parts: the error between the
+original system~\eqref{eq:ode} and the reduced system~\eqref{eq:reduced} is a modelling error
+and depends on the dimension $n$ and the reaction kinetics. The error between the reduced
+system and its DNN approximation~\eqref{eq:dnn2ode} depends on the parameters of the DNN
+and its training. We distinguish cases with consistent initial conditions $w_0 \in \mathcal{M}$ and
+those with $w_0 \notin \mathcal{M}$. For the latter, we have to account for initial time dynamics,
+before the solution has approached the attractor.
+
+We will derive error estimates for $\|\Psi^{NN}(v^{NN}) - w\|_{L^\infty[0,T]}$ and compare them
+to standard estimates for ordinary differential equations without the use of a DNN, i.e.\
+$\|\Psi(v) - w\|_{L^\infty[0,T]}$. We will use time discretizations with the property of a Galerkin
+projection and the method of weighted residuals based on adjoint solutions to obtain optimal order
+a posteriori estimates. These will be used to control the DNN hyperparameters in the first two WPs.
+By studying the interplay between projection errors in the chemical configuration space and along
+the time axis, we develop an adaptive method which is able to balance the error contributions and
+to control the total error. A particular challenge comes from the fact that the DNN approximation
+does not constitute a projection to a linear subspace.
+
+We will perform numerical tests for characteristic IVPs to validate those bounds with respect to
+the question of sharpness and w.r.t.\ the arising constants as well as to assess the efficiency of
+the adaptive scheme.
+
+\paragraph{WP~4: Error estimation and adaptivity for a reaction-diffusion equation with DNN.}
+
+Here, we make the step from ODE to PDE by considering the reaction-diffusion model equation
+\begin{equation}
+  \partial_t w - \mu \Delta w = f(w), \label{eq:rd}
+\end{equation}
+with suitable initial and boundary conditions. As in WP~3, the solution of this equation is sped up
+by solving for the low-dimensional vector variable $v^{NN}$ instead of the high-dimensional vector
+$w$:
+\begin{equation}
+  \partial_t v^{NN} - \mu \Delta v^{NN} = g^{NN}(v^{NN}). \label{eq:rdreduced}
+\end{equation}
+Since the right hand side $g^{NN}$ in~\eqref{eq:rdreduced} must be evaluated in every quadrature
+point of every mesh cell in every time step, the performance of evaluation of $\mathrm{DNN}_2$
+becomes an important factor. This aspect will be studied in WP~5.
+
+Here we will derive residual-based a priori and a posteriori error estimates between $u$ as solution
+of~\eqref{eq:rd} and $\Psi^{NN}(v^{NN})$ as solution to the reduced problem, and we will identify
+the contribution of the DNN besides model error and discretization error in these estimates. In this
+context, the following parts of the errors play a role:
+\begin{itemize}
+  \item The error of the manifold, i.e.\ the difference of $w$ and $\Psi(v)$.
+  \item The approximation error of the DNNs, i.e.\ the differences of $\Psi(v)$ and
+    $\Psi^{NN}(v^{NN})$.
+  \item The discretization error with respect to the spatial mesh size $h$ and the time-step
+    $\delta t$ for solving the PDE~\eqref{eq:rdreduced}, i.e.\ the difference
+    $\Psi^{NN}(v^{NN}) - \Psi^{NN}(v^{d}_{NN})$ where $v^d_{NN}$ denotes the solution of the
+    discrete version of the PDE~\eqref{eq:rdreduced}.
+\end{itemize}
+The discretization of the PDE with respect to space will be realized by finite elements. The
+estimate will be guided by our work in \cite{KanschatSchoetzau08, KhanKanschat20, BraackErn02}
+and use techniques from \cite{BeckerRannacher01, BangerthRannacher03}. Based on these error
+estimates, accuracy requirements will be posed on the DNNs.
+
+Of particular interest is the interaction with the approximation of the manifold by the DNN, because
+fine meshes do not necessarily imply a correspondingly better approximation due to the error of the
+DNN. Moreover, the latter cannot be adjusted during the simulation. It can be tailored during
+training and validation of the network, but it is fixed when the DNN is used. This implies in the
+context of local mesh refinement that the accuracy of the DNN must be high enough such that the
+accuracy is not harmed even for locally refined meshes with very small mesh sizes. To address
+this issue, we will investigate the use of a hierarchy of DNNs with different accuracy in an adaptive
+algorithm.
+
+The outcome of this WP is an implementation with analysis of an adaptive method with error
+estimation in the mathematically simple context of a parabolic problem with linear, elliptic spatial
+operator.
+
+\paragraph{WP~5: Application of the DNN to a reactive flow solver and error estimation.}
+
+While the focus of WP~4 is on a controlled environment with simple differential operator, this WP
+tackles the actual application problem of efficient solution of reactive flow systems. While model
+order reduction for the chemical reaction system remains the same as in WP~3 and WP~4, we
+now deal with the full reactive flow system, i.e.\ the coupling of CDR equations (including
+simplified diffusion) with the compressible Navier-Stokes equations. Here, additional variables as
+velocities and pressure enter into the system and additional couplings via the equation of state
+which defines the relation between pressure, density, temperature and mean mass fraction. At this
+point, any simulation with a detailed reaction mechanism with more than 20 species is practically
+impossible, but will be feasible with the projection to the low dimensional manifold and its
+description by the DNNs.
+
+As a prototypical application we have in mind to use chemical reactions of a detailed methane
+mechanism with $N = 15$ chemical species reduced to $n = 3$ phase space variables as done in
+\cite{Breda2019} (without DNNs).
+
+At this point a discretization which remains stable and accurate for dominant convective terms, and
+a very efficient numerical solver is required. We have long-standing experience in developing robust
+finite element schemes for such kinds of nonlinear equations \cite{BraackRichter2006} and
+efficient multigrid solvers \cite{BeckerBraack00}. For the software implementation we will use the
+finite element library Gascoigne3D (\url{http://www.gascoigne.de}). It was already applied to
+coupling of DNNs to PDEs \cite{MargenbergHartmann2020}, although in a different setting.
+
+\paragraph{WP~6: Analysis of the DNN with respect to particular properties.}
+
+Certain properties of the DNNs are essential for our purposes:
+
+\textit{Smoothness:} The manifolds $\mathcal{M}$ used here can be considered to be smooth (to
+a certain extent), since they are derived from smooth functions ($f$ usually contains evaluations of
+polynomials and exponential functions). The gradients of the chart $\Psi'$ also enter into the model
+reduction, see~\eqref{eq:reduced}. Therefore, it is crucial that our DNNs produce smooth outputs.
+We will investigate in this WP the possibilities to ensure the smoothness of the output, e.g.\ by
+considering particular optimization functionals for the training of the DNN and/or by use of smooth
+activation functions in the DNNs. Here, it is important to note that the assumption of a smooth
+manifold is strongly related to the dimension $n$ of the manifold. For small $n$, manifolds in
+chemical kinetics may not even be connected. By adding shorter time scales, thus increasing its
+dimension $n$, the manifold becomes smoother.
+
+\textit{Mass conservation:} As for several other physical applications, certain conservation
+properties are essential. In our context, mass conservation is important in order to guarantee
+validity of the model, stability of the numerical methods, and to prevent unphysical simulation
+output. Naturally, the manifold $\mathcal{M}$ is in the conservative subset of the configuration
+space. Hence, we develop techniques such that $\mathrm{DNN}_2$ is consistent with this property
+by training the network with constraints.
+
+\textit{Single DNN vs.\ multiple DNNs:} As already mentioned in the description of WP~1, it is
+not a priori clear if one DNN for the output $(\Psi(v), g(v))$ is more accurate or more efficient
+than two DNNs for the outputs $\Psi(v)$ and $g(v)$ separately. Besides the question of accuracy,
+the question of performance is also important, because the evaluation of two different DNNs will be
+numerically more expensive.
+
+\paragraph{WP~7: Optimization and sparsity of the DNN.}
+
+For the coupling of DNNs with PDEs with three spatial dimensions, the DNN must be evaluated in
+millions of integration points (or grid points) and thousands of time steps. Hence, the numerical
+cost of evaluating the DNN is important and can be a bottleneck. Therefore, the number of layers,
+the number of neurons per layer, and the connectivity between layers cannot be chosen arbitrarily;
+we will in particular investigate the influence of sparsity on accuracy. Approximation properties of
+the DNN must be carefully considered. We will exploit the structural connection between neural
+networks and sparse tensor approximations, for instance in \cite{CohenSharirShashua16}, to
+guide us towards optimal network topology. Here, we can make use of experience gathered in the
+current PhD project of J.~Witte in Heidelberg (see the first publication \cite{WitteArndtKanschat20})
+on tensor representations.
+
+It is conceivable that sufficiently accurate networks are infeasible from the point of view of
+evaluation. In this case, we will devise a hierarchy of DNNs where only one is sufficiently accurate.
+This one will be used only a few times for the computation of the residual in a defect correction
+loop for the update in each (implicit) time step. All inner loops, Newton iteration and linear solver,
+will make use of the less accurate DNN. We will then study the performance of the algorithm
+depending on accuracy estimates for both networks.
+
+\section*{References}
+
+\begin{thebibliography}{99}
+
+\bibitem{Warnatz1985} J.~Warnatz et al., \textit{Combustion}, Springer, 1985.
+
+\bibitem{Deutschmann2013} O.~Deutschmann et al., \textit{Modeling of chemical reactions in flow systems}, 2013.
+
+\bibitem{Faravelli2019} T.~Faravelli et al., Controlling pollutant formation, 2019.
+
+\bibitem{Wright2003} J.~Wright et al., Environmental chemistry, 2003.
+
+\bibitem{Maas1992} U.~Maas and S.~B.~Pope, Simplifying chemical kinetics: Intrinsic low-dimensional manifolds in composition space, \textit{Combust. Flame}, 88, 1992.
+
+\bibitem{ValoraniCretaGoussisLeeNajm06} F.~Valorani, F.~Creta, D.~A.~Goussis, J.~C.~Lee, and H.~N.~Najm, An automatic procedure for the simplification of chemical kinetic mechanisms based on CSP, \textit{Combust. Flame}, 146, 2006.
+
+\bibitem{LippMagagnatoMaas2009} T.~Lipp, F.~Magagnato, and U.~Maas, ReDim, 2009.
+
+\bibitem{MR4076657} \textit{Singularly perturbed vector fields}, 2020.
+
+\bibitem{Shrotriya2020} P.~Shrotriya et al., ILDM for PDEs, 2020.
+
+\bibitem{MOLGA2000323} E.~Molga et al., DNNs for reaction kinetics, \textit{Chem. Eng. J.}, 2000.
+
+\bibitem{Yarotsky17} D.~Yarotsky, Error bounds for approximations with deep ReLU networks, \textit{Neural Networks}, 2017.
+
+\bibitem{GrohsWiatkowskiBoelcskei16} P.~Grohs, D.~Wiatowski, and H.~B\"olcskei, 2016.
+
+\bibitem{MhaskarPoggio16} H.~Mhaskar and T.~Poggio, 2016.
+
+\bibitem{PoggioBanburskiLiao20} T.~Poggio, A.~Banburski, and Q.~Liao, 2020.
+
+\bibitem{HackbuschKuehn09} W.~Hackbusch and S.~K\"uhn, A new scheme for the tensor representation, \textit{J. Fourier Anal. Appl.}, 2009.
+
+\bibitem{CohenSharirShashua16} N.~Cohen, O.~Sharir, and A.~Shashua, On the expressive power of deep learning, 2016.
+
+\bibitem{HomescuPetzoldSerban07} C.~Homescu, L.~Petzold, and R.~Serban, 2007.
+
+\bibitem{BennerGugercinWillcox15} P.~Benner, S.~Gugercin, and K.~Willcox, A survey of projection-based model reduction methods for parametric dynamical systems, \textit{SIAM Rev.}, 2015.
+
+\bibitem{MalpicaGalassiValoraniNajmSaftaKhalilCiottoli17} R.~M.~Malpica Galassi et al., 2017.
+
+\bibitem{DanielCasenaveAkkariRyckelnyck20} T.~Daniel, F.~Casenave, N.~Akkari, and D.~Ryckelynck, 2020.
+
+\bibitem{EivaziVeisiNaderiEsfahanian20} H.~Eivazi, H.~Veisi, M.~H.~Naderi, and V.~Esfahanian, 2020.
+
+\bibitem{WangHesthavenRay19} Q.~Wang, J.~S.~Hesthaven, and D.~Ray, 2019.
+
+\bibitem{Kashima16} K.~Kashima, Nonlinear model reduction by deep autoencoder of noise response data, 2016.
+
+\bibitem{HartmanMestha17} D.~Hartman and L.~K.~Mestha, 2017.
+
+\bibitem{LeeCarlberg20} K.~Lee and K.~Carlberg, Model reduction of dynamical systems on nonlinear manifolds using deep convolutional autoencoders, \textit{J. Comput. Phys.}, 2020.
+
+\bibitem{SanMaulik18} O.~San and R.~Maulik, 2018.
+
+\bibitem{MaWangE18} C.~Ma, J.~Wang, and W.~E, Model reduction with memory and the machine learning of dynamical systems, 2018.
+
+\bibitem{EMaWojtowytschWu20} W.~E, C.~Ma, S.~Wojtowytsch, and L.~Wu, 2020.
+
+\bibitem{KhanKanschat20} M.~S.~Khan and G.~Kanschat, 2020.
+
+\bibitem{KanschatSchoetzau08} G.~Kanschat and D.~Sch\"otzau, 2008.
+
+\bibitem{BraackErn02} M.~Braack and A.~Ern, 2002.
+
+\bibitem{BraackErn2004} M.~Braack and A.~Ern, 2004.
+
+\bibitem{SunBraackLang2020} L.~Sun, M.~Braack, and J.~Lang, 2020.
+
+\bibitem{BraackRichter2006} M.~Braack and T.~Richter, 2006.
+
+\bibitem{SharmaKanschat18} A.~Sharma and G.~Kanschat, 2018.
+
+\bibitem{KoenigMaas2009} K.~Koenig and U.~Maas, 2009.
+
+\bibitem{SegelSlemrod89} L.~A.~Segel and M.~Slemrod, The quasi-steady-state assumption: a case study in perturbation, \textit{SIAM Rev.}, 31, 1989.
+
+\bibitem{Warnatz1978} J.~Warnatz, Ozone reaction, 1978.
+
+\bibitem{Rogg1991} B.~Rogg, Methane combustion, 1991.
+
+\bibitem{BeckerRannacher01} R.~Becker and R.~Rannacher, An optimal control approach to a posteriori error estimation in finite element methods, \textit{Acta Numer.}, 2001.
+
+\bibitem{BangerthRannacher03} W.~Bangerth and R.~Rannacher, \textit{Adaptive Finite Element Methods for Differential Equations}, Birkh\"auser, 2003.
+
+\bibitem{Breda2019} M.~Breda et al., Methane mechanism reduction, 2019.
+
+\bibitem{BeckerBraack00} R.~Becker and M.~Braack, Multigrid techniques, 2000.
+
+\bibitem{MargenbergHartmann2020} N.~Margenberg and T.~Hartmann, 2020.
+
+\bibitem{WitteArndtKanschat20} J.~Witte, D.~Arndt, and G.~Kanschat, 2020.
+
+\end{thebibliography}
+
+\end{document}

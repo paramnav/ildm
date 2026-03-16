@@ -61,6 +61,64 @@ class PsiTorusNet(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.net(x)
+
+
+class PsiMichaelisMentenNet(nn.Module):
+    """
+    MLP for Michaelis-Menten manifold chart:
+    (S, P) -> (S, C_eq(S), P).
+    Architecture: 2 -> 64 -> 128 -> 64 -> 3.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(2, 64),
+            nn.Tanh(),
+            nn.Linear(64, 128),
+            nn.Tanh(),
+            nn.Linear(128, 64),
+            nn.Tanh(),
+            nn.Linear(64, 3),
+        )
+        for m in self.modules():
+            if isinstance(m, nn.Linear):
+                nn.init.xavier_uniform_(m.weight)
+                if m.bias is not None:
+                    nn.init.zeros_(m.bias)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.net(x)
+
+
+class PsiOzoneNet(nn.Module):
+    """
+    MLP for ozone manifold chart:
+    (O3, O2) -> (O, O2, O3).
+    Architecture: 2 -> 128 -> 128 -> 64 -> 3.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(2, 128),
+            nn.SiLU(),
+            nn.Linear(128, 128),
+            nn.SiLU(),
+            nn.Linear(128, 64),
+            nn.SiLU(),
+            nn.Linear(64, 3),
+        )
+        for m in self.modules():
+            if isinstance(m, nn.Linear):
+                nn.init.xavier_uniform_(m.weight)
+                if m.bias is not None:
+                    nn.init.zeros_(m.bias)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.net(x)
+
+
 def build_derivative_psi_torus_model() -> DerivativePsiTorusNet:
     """Build an untrained DerivativePsiTorusNet."""
     return DerivativePsiTorusNet()
@@ -69,6 +127,16 @@ def build_derivative_psi_torus_model() -> DerivativePsiTorusNet:
 def build_psi_torus_model() -> PsiTorusNet:
     """Build an untrained PsiTorusNet."""
     return PsiTorusNet()
+
+
+def build_psi_michaelis_menten_model() -> PsiMichaelisMentenNet:
+    """Build an untrained PsiMichaelisMentenNet."""
+    return PsiMichaelisMentenNet()
+
+
+def build_psi_ozone_model() -> PsiOzoneNet:
+    """Build an untrained PsiOzoneNet."""
+    return PsiOzoneNet()
 
 
 def load_derivative_psi_torus_model(model_path: Path) -> DerivativePsiTorusNet:
@@ -92,6 +160,34 @@ def load_psi_torus_model(model_path: Path) -> PsiTorusNet:
     if not path.is_file():
         raise FileNotFoundError(
             f"Torus Psi model not found: {path}. Run train_psi_torus.py first to train and save it."
+        )
+    state = torch.load(path, map_location="cpu")
+    model.load_state_dict(state)
+    model.eval()
+    return model
+
+
+def load_psi_michaelis_menten_model(model_path: Path) -> PsiMichaelisMentenNet:
+    """Load PsiMichaelisMentenNet from a .pt state_dict file."""
+    model = PsiMichaelisMentenNet()
+    path = Path(model_path)
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Michaelis-Menten Psi model not found: {path}. Run train_psi_michaelis_menten.py first."
+        )
+    state = torch.load(path, map_location="cpu")
+    model.load_state_dict(state)
+    model.eval()
+    return model
+
+
+def load_psi_ozone_model(model_path: Path) -> PsiOzoneNet:
+    """Load PsiOzoneNet from a .pt state_dict file."""
+    model = PsiOzoneNet()
+    path = Path(model_path)
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Ozone Psi model not found: {path}. Run train_psi_ozone.py first."
         )
     state = torch.load(path, map_location="cpu")
     model.load_state_dict(state)
@@ -135,6 +231,30 @@ def psi_torus_nn(v: np.ndarray, model: PsiTorusNet) -> np.ndarray:
     -------
     y : array of shape (3,) or (N, 3)
     """
+    x = np.atleast_2d(np.asarray(v, dtype=np.float32))
+    with torch.no_grad():
+        t = torch.from_numpy(x)
+        y = model(t)
+    y_np = y.numpy()
+    if np.asarray(v).ndim == 1:
+        return y_np[0]
+    return y_np
+
+
+def psi_michaelis_menten_nn(v: np.ndarray, model: PsiMichaelisMentenNet) -> np.ndarray:
+    """Evaluate PsiMichaelisMentenNet for one or many 2D inputs."""
+    x = np.atleast_2d(np.asarray(v, dtype=np.float32))
+    with torch.no_grad():
+        t = torch.from_numpy(x)
+        y = model(t)
+    y_np = y.numpy()
+    if np.asarray(v).ndim == 1:
+        return y_np[0]
+    return y_np
+
+
+def psi_ozone_nn(v: np.ndarray, model: PsiOzoneNet) -> np.ndarray:
+    """Evaluate PsiOzoneNet for one or many 2D inputs."""
     x = np.atleast_2d(np.asarray(v, dtype=np.float32))
     with torch.no_grad():
         t = torch.from_numpy(x)

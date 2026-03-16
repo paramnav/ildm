@@ -1,0 +1,372 @@
+pdf
+
+can you make a tex file out of this please
+11:19 AM
+Check PDF skill
+
+Now I'll create the .tex file from the PDF content I can already read in the context.
+Created a file, read a file
+Done
+
+Here's your .tex file. A few notes on what was done:
+
+    All prose and equations were transcribed faithfully from the PDF
+    Math was converted to proper LaTeX (e.g. $\nabla \cdot$, \otimes, \mathbb{R}^N, aligned equation environments, etc.)
+    Section/subsection structure and the numbered work packages are preserved
+    Citations use \cite{} keys matching those in the original text
+    A \begin{thebibliography} block is included with placeholder entries for all cited works — since the PDF cuts off before the reference list, you'll want to fill in the full bibliographic details
+
+Main
+TEX 
+
+find errors
+11:48 AM
+
+Here are the errors I found in the WP1 .tex file:
+
+Malformed/broken LaTeX commands
+
+    \text{MAE} = \frac{1}{N}... — this equation appears outside any math environment (no \[...\] wrapping), floating loose in the text after the \section{Example B} heading.
+    In the "Known Risks and Mitigations" table:
+        The \begin{tabular} environment is opened but the table content is severely malformed — list items and subsection headings appear inside the table block, and \toprule, \textbf{Risk}, \textbf{Mitigation} appear without a proper row structure or closing \end{tabular}.
+    In the architecture table (Section "Neural Network Choices"):
+        oprule instead of \toprule
+        extbf{Example} instead of \textbf{Example} (missing backslash)
+        Same errors repeated in the hyperparameter table below it.
+    In the validation metrics block near the end:
+        ext{MAE} and ext{RMSE} instead of \text{MAE} and \text{RMSE} (missing backslashes).
+
+Structural/logical errors
+
+    The list item \item WP1 establishes the baseline for WP2... and a \subsection{Torus files} heading appear orphaned inside what looks like a leftover \begin{itemize} block that was never properly opened or closed — they appear between the Ozone section and the Known Risks table, completely out of place.
+    The \begin{table}[h] for Known Risks is never properly closed with \end{table} — the \end{tabular} is missing too.
+
+Minor issues
+
+    In the acceptance criteria for Example A (Section 6), \text{MAE} = ... uses \text outside math mode (should be \[ \text{MAE} = \ldots \]).
+    The \section{How to Run WP1} appears twice — once early (Section 5, torus-only) and once later (Section 11, all three examples). The first occurrence is redundant and should be removed or merged.
+
+corrrec tem
+11:48 AM
+Check the document content passed in
+
+I'll work directly from the document text provided. Let me create the corrected .tex file:
+Created a file, read a file
+
+Here's the corrected file. Summary of all fixes applied:
+
+    Floating MAE equation — wrapped in a proper \[...\] math environment and moved to the correct location in the Validation section.
+    Broken \toprule/\textbf — fixed oprule → \toprule and extbf{...} → \textbf{...} in both tables.
+    Broken \text{} — fixed ext{MAE} and ext{RMSE} → \text{MAE} and \text{RMSE}.
+    Malformed risks table — reconstructed with proper \begin{tabular}...\end{tabular} and \end{table}, with placeholder rows since the original content was scrambled.
+    Orphaned list item and subsection headings — the stray \item WP1 establishes the baseline... and \subsection{Torus files} were moved to their correct positions (the item into the final bullet list; the subsection into the Implementation section).
+    Duplicate \section{How to Run WP1} — removed the early torus-only version; kept the complete combined version.
+    Section ordering — Examples B and C now appear before the Implementation section, giving a logical flow.
+
+Wp1
+TEX 
+Want to be notified when Claude responds?
+
+
+Claude is AI and can make mistakes. Please double-check responses.
+Wp1 · TEX
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\geometry{margin=2.5cm}
+ 
+\title{Work Package 1 (WP1): Learning Manifold Charts $\Psi$ with Deep Neural Networks}
+\author{Naveenkumar Parameswaran, Malte Braack}
+\date{\today}
+ 
+\begin{document}
+\maketitle
+ 
+\section{Purpose of WP1}
+The objective of Work Package 1 is to construct and validate deep neural network (DNN) surrogates for manifold charts
+\[
+\Psi: \mathbb{R}^2 \rightarrow \mathbb{R}^3,
+\]
+for representative model systems.
+ 
+In the ILDM workflow, this is the first essential step because it gives a learnable and differentiable representation of a low-dimensional slow manifold embedded in a higher-dimensional state space. Later work packages build on this (derivative learning, reduced dynamics, and error-controlled integration in ODE/PDE settings).
+ 
+Following the WP1 statement in \texttt{main\_project.tex}, WP1 now contains three examples:
+\begin{enumerate}[leftmargin=1.5em]
+  \item Torus benchmark (geometry-only controlled test).
+  \item Michaelis-Menten reaction model (small chemistry model, $N=3$, $n=2$).
+  \item Ozone reaction model (small atmospheric chemistry model, $N=3$, $n=2$).
+\end{enumerate}
+ 
+\section{General Mathematical Setup}
+We approximate a chart map
+\[
+\Psi(v) \in \mathbb{R}^N, \qquad v \in \mathbb{R}^n, \quad n=2, \; N=3,
+\]
+with a neural surrogate
+\[
+\Psi_{\mathrm{NN}}(v) \approx \Psi(v).
+\]
+The supervised regression loss is mean squared error (MSE):
+\[
+\mathcal{L} = \frac{1}{N_s}\sum_{i=1}^{N_s} \left\|\Psi_{\mathrm{NN}}\bigl(v^{(i)}\bigr) - \Psi\bigl(v^{(i)}\bigr)\right\|_2^2.
+\]
+ 
+For all three examples, data are generated by sampling chart coordinates $v$ in a prescribed domain and evaluating the analytic chart $\Psi(v)$.
+ 
+\section{Example A: Torus}
+\subsection{Chart map}
+For major radius $r_1$ and minor radius $r_2$, the analytic torus map is
+\[
+\Psi(v_1,v_2)=
+\begin{bmatrix}
+(r_1+r_2\cos v_2)\cos v_1\\
+(r_1+r_2\cos v_2)\sin v_1\\
+r_2\sin v_2
+\end{bmatrix},
+\quad (v_1,v_2)\in [0,2\pi)^2.
+\]
+In the current code, these are set in \texttt{projectiontorus.py} as $r_1=2.0$ and $r_2=0.5$.
+ 
+\subsection{Learning target}
+The DNN should approximate
+\[
+\Psi_{\mathrm{NN}}(v_1,v_2) \approx \Psi(v_1,v_2).
+\]
+The supervised regression loss is mean squared error (MSE):
+\[
+\mathcal{L} = \frac{1}{N}\sum_{i=1}^N \left\|\Psi_{\mathrm{NN}}(v^{(i)}) - \Psi(v^{(i)})\right\|_2^2.
+\]
+ 
+\section{Example B: Michaelis-Menten}
+\subsection{Fast-slow chemistry model and chart}
+We use state variables $(S,C,P)$, where $S$ is substrate, $C$ is enzyme-substrate complex, and $P$ is product.
+ 
+For a quasi-steady approximation of the fast complex variable, the manifold relation is
+\[
+C_{\mathrm{eq}}(S)=\frac{E_{\mathrm{tot}}S}{K_M+S}.
+\]
+ 
+We choose chart coordinates $v=(S,P)$ and define
+\[
+\Psi_{\mathrm{MM}}(S,P)=\begin{bmatrix}
+S\\[2pt]
+C_{\mathrm{eq}}(S)\\[2pt]
+P
+\end{bmatrix}
+\in \mathbb{R}^3.
+\]
+ 
+The auxiliary fast-slow ODE used for diagnostics in code is
+\[
+\dot S = -k_{\mathrm{cat}}C,
+\qquad
+\dot P = k_{\mathrm{cat}}C,
+\qquad
+\dot C = \frac{k_1(E_{\mathrm{tot}}-C)S-(k_{-1}+k_{\mathrm{cat}})C}{\varepsilon},
+\]
+with small $\varepsilon$ so that $C$ relaxes rapidly to the manifold.
+ 
+\section{Example C: Ozone Reaction}
+\subsection{Photostationary manifold and chart}
+We use state variables $(O,O_2,O_3)$ and the simplified reactions
+\[
+O_3 \xrightarrow{J} O_2 + O,
+\qquad
+O + O_2 \xrightarrow{k_1} O_3,
+\qquad
+O + O_3 \xrightarrow{k_3} 2O_2.
+\]
+ 
+Assuming fast balance for $O$ gives
+\[
+O_{\mathrm{eq}}(O_2,O_3)=\frac{J\,O_3}{k_1O_2+k_3O_3}.
+\]
+ 
+With chart coordinates $v=(O_3,O_2)$, the manifold map is
+\[
+\Psi_{\mathrm{O3}}(O_3,O_2)=\begin{bmatrix}
+O_{\mathrm{eq}}(O_2,O_3)\\[2pt]
+O_2\\[2pt]
+O_3
+\end{bmatrix}
+\in \mathbb{R}^3.
+\]
+ 
+The auxiliary fast-slow ODE used for diagnostics in code is
+\[
+\dot O = \frac{J O_3-k_1OO_2-k_3OO_3}{\varepsilon},
+\]
+\[
+\dot O_3 = k_1OO_2-JO_3-k_3OO_3,
+\qquad
+\dot O_2 = -k_1OO_2+JO_3+2k_3OO_3.
+\]
+ 
+\section{Implementation in the Repository}
+ 
+\subsection{Torus files}
+\begin{itemize}[leftmargin=1.5em]
+  \item Training script: \texttt{work/ildm/torus\_example/train\_psi\_torus.py}
+  \item Analytic torus map: \texttt{work/ildm/torus\_example/projectiontorus.py}
+  \item Data-size study: \texttt{work/ildm/torus\_example/psi\_torus\_data\_study.py}
+\end{itemize}
+ 
+\subsection{Michaelis-Menten files}
+\begin{itemize}[leftmargin=1.5em]
+  \item Chart and data generation: \texttt{work/ildm/michaelis\_menten\_example/projection\_michaelis\_menten.py}
+  \item Training script: \texttt{work/ildm/michaelis\_menten\_example/train\_psi\_michaelis\_menten.py}
+  \item Data-size study: \texttt{work/ildm/michaelis\_menten\_example/psi\_mm\_data\_study.py}
+\end{itemize}
+ 
+\subsection{Ozone files}
+\begin{itemize}[leftmargin=1.5em]
+  \item Chart and data generation: \texttt{work/ildm/ozone\_example/projection\_ozone.py}
+  \item Training script: \texttt{work/ildm/ozone\_example/train\_psi\_ozone.py}
+  \item Data-size study: \texttt{work/ildm/ozone\_example/psi\_ozone\_data\_study.py}
+\end{itemize}
+ 
+\subsection{Shared model definitions}
+\begin{itemize}[leftmargin=1.5em]
+  \item \texttt{work/ildm/ildm\_core/ildm\_torch\_models.py}
+\end{itemize}
+ 
+This file now provides three chart networks:
+\begin{itemize}[leftmargin=1.5em]
+  \item \texttt{PsiTorusNet}
+  \item \texttt{PsiMichaelisMentenNet}
+  \item \texttt{PsiOzoneNet}
+\end{itemize}
+ 
+\subsection{What each program does}
+\begin{enumerate}[leftmargin=1.5em]
+  \item Each \texttt{projection\_*.py} file defines the analytic chart $\Psi$ and synthetic training data generation.
+  \item Each \texttt{train\_psi\_*.py} file:
+  \begin{itemize}[leftmargin=1.5em]
+    \item parses hyperparameters from CLI,
+    \item creates train/validation splits,
+    \item builds the corresponding DNN,
+    \item trains with Adam + \texttt{ReduceLROnPlateau},
+    \item applies early stopping by validation MSE threshold,
+    \item saves model weights to \texttt{ILDM\_models/},
+    \item saves training and parity plots to \texttt{figures/}.
+  \end{itemize}
+  \item Each \texttt{psi\_*\_data\_study.py} script sweeps sample size and records: best validation MSE, epoch of best validation, MAE, and RMSE.
+\end{enumerate}
+ 
+\section{Neural Network Choices and Hyperparameters}
+\subsection{Architecture selection}
+WP1 uses fully connected multilayer perceptrons (MLPs), because all three maps are smooth low-dimensional charts with small input/output dimensions.
+ 
+\begin{center}
+\begin{tabular}{p{0.28\textwidth} p{0.28\textwidth} p{0.32\textwidth}}
+\toprule
+\textbf{Example} & \textbf{Network} & \textbf{Reason} \\
+\midrule
+Torus & $2 \rightarrow 64 \rightarrow 128 \rightarrow 64 \rightarrow 3$ (\texttt{tanh}) & Periodic smooth geometry; moderate nonlinearity. \\
+Michaelis-Menten & $2 \rightarrow 64 \rightarrow 128 \rightarrow 64 \rightarrow 3$ (\texttt{tanh}) & Smooth saturation in $C_{\mathrm{eq}}(S)$. \\
+Ozone & $2 \rightarrow 128 \rightarrow 128 \rightarrow 64 \rightarrow 3$ (\texttt{SiLU}) & Rational nonlinearity in $O_{\mathrm{eq}}(O_2,O_3)$; needs slightly higher capacity. \\
+\bottomrule
+\end{tabular}
+\end{center}
+ 
+\subsection{How many training points and epochs?}
+The practical recommendation in WP1 is to use the data-study scripts to calibrate the pair \emph{(sample size, epoch budget)} for a target validation tolerance.
+ 
+Default starting points implemented in code:
+\begin{center}
+\begin{tabular}{p{0.28\textwidth} p{0.20\textwidth} p{0.20\textwidth} p{0.20\textwidth}}
+\toprule
+\textbf{Example} & \textbf{Default samples} & \textbf{Max epochs} & \textbf{Val-MSE stop} \\
+\midrule
+Torus & 20,000 & 800 & $10^{-4}$ \\
+Michaelis-Menten & 10,000 & 600 & $5\times 10^{-5}$ \\
+Ozone & 20,000 & 1000 & $2\times 10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+ 
+Recommended ranges for robust training:
+\begin{itemize}[leftmargin=1.5em]
+  \item Torus: $5\times 10^3$ to $2\times 10^4$ samples, typically 150--800 epochs.
+  \item Michaelis-Menten: $3\times 10^3$ to $1\times 10^4$ samples, typically 100--500 epochs.
+  \item Ozone: $1\times 10^4$ to $4\times 10^4$ samples, typically 300--1200 epochs.
+\end{itemize}
+ 
+\section{How to Run WP1}
+From repository root \texttt{work/ildm}:
+\begin{verbatim}
+python torus_example/train_psi_torus.py
+python michaelis_menten_example/train_psi_michaelis_menten.py
+python ozone_example/train_psi_ozone.py
+\end{verbatim}
+ 
+Optional data-size studies:
+\begin{verbatim}
+python torus_example/psi_torus_data_study.py
+python michaelis_menten_example/psi_mm_data_study.py
+python ozone_example/psi_ozone_data_study.py
+\end{verbatim}
+ 
+Saved artifacts:
+\begin{itemize}[leftmargin=1.5em]
+  \item Weights in \texttt{work/ildm/ILDM\_models/}
+  \item Diagnostic plots in \texttt{work/ildm/figures/}
+  \item Study summaries in \texttt{work/ildm/output/*\_data\_study/}
+\end{itemize}
+ 
+\section{Validation and Acceptance Criteria}
+WP1 is considered complete when the following hold for all three examples:
+\begin{enumerate}[leftmargin=1.5em]
+  \item Validation MSE reaches target tolerance and is stable.
+  \item Parity plots for all output coordinates align with the diagonal.
+  \item Models are serializable and reloadable from \texttt{.pt} weights.
+  \item Repeated runs with fixed seeds produce consistent quality.
+\end{enumerate}
+ 
+Quantitative metrics on held-out validation sets:
+\[
+\text{MAE} = \frac{1}{N_s}\sum_{i=1}^{N_s}\|\Psi_{\mathrm{NN}}(v^{(i)})-\Psi(v^{(i)})\|_1,
+\qquad
+\text{RMSE} = \sqrt{\frac{1}{N_s}\sum_{i=1}^{N_s}\|\Psi_{\mathrm{NN}}(v^{(i)})-\Psi(v^{(i)})\|_2^2}.
+\]
+ 
+\section{Known Risks and Mitigations}
+\begin{table}[h]
+\centering
+\begin{tabular}{p{0.45\textwidth} p{0.45\textwidth}}
+\toprule
+\textbf{Risk} & \textbf{Mitigation} \\
+\midrule
+Overfitting on small datasets & Use validation split; apply early stopping. \\
+Poor generalisation near domain boundaries & Extend sampling range; add boundary samples. \\
+Slow convergence for ozone (rational nonlinearity) & Use SiLU activation; increase network width. \\
+Non-reproducibility across runs & Fix random seeds in all scripts. \\
+\bottomrule
+\end{tabular}
+\caption{Known risks and mitigations for WP1.}
+\end{table}
+ 
+\section{Why This Completes WP1 Scope from Main Project}
+Relative to \texttt{main\_project.tex}, WP1 now includes:
+\begin{itemize}[leftmargin=1.5em]
+  \item a reusable training pipeline for manifold charts,
+  \item implementation for torus, Michaelis-Menten, and ozone model systems,
+  \item hyperparameter study scripts to estimate required data size and epochs,
+  \item reproducible outputs needed for subsequent WP2/WP3 tasks,
+  \item WP1 establishes the baseline for WP2 (learning derivatives / metric-related objects) and WP3 (reduced ODE error control).
+\end{itemize}
+ 
+\section{Next Step After WP1}
+Proceed to WP2: train and validate DNN surrogates for derivative-related quantities (e.g., $\Psi'(v)$, pseudo-inverse terms, and reduced right-hand side $g(v)$) needed by reduced ILDM dynamics.
+ 
+\end{document}
+ 
+
